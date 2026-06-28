@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="../../../../../../OneDrive/Documents/AI Projects/plp-qa-engine/src/backend/LaborPolicy.Api/LaborPolicy.Api.csproj" Id="4266efc2-f998-47df-aee3-05229741c95f" />
+  <Project Path="../../../../../../OneDrive/Documents/AI Projects/plp-qa-engine/src/backend/LaborPolicy.Core/LaborPolicy.Core.csproj" Id="1b953d71-632b-4d08-8d05-d7e15c7cc6d1" />
+  <Project Path="../../../../../../OneDrive/Documents/AI Projects/plp-qa-engine/src/backend/LaborPolicy.Infrastructure/LaborPolicy.Infrastructure.csproj" Id="0261ab61-dede-45f9-b4b0-808bf788ebd3" />
+  <Project Path="../../../../../../OneDrive/Documents/AI Projects/plp-qa-engine/src/backend/LaborPolicy.Tests/LaborPolicy.Tests.csproj" Id="d7c95d05-a31c-43dc-8757-13c3e74de3a7" />
+  <Project Path="../../../../../../OneDrive/Documents/AI Projects/plp-qa-engine/src/backend/LaborPolicy.Worker/LaborPolicy.Worker.csproj" Id="fc711c3c-3a59-457a-aa5c-4514c380aac6" />
+</Solution>

@@ -1,0 +1,229 @@
+Act as a senior AI engineering workflow architect.
+
+I already have two source-of-truth planning documents for my project:
+
+1. `artifacts.md`
+2. `system-architecture.md`
+
+Your task is to generate **6 context files** that will be used by AI coding agents across many implementation sessions.
+
+These 6 context files must be **derived from** `artifacts.md` and `system-architecture.md`.
+They must not contradict the source documents.
+If the source documents are incomplete, make the smallest reasonable assumption and clearly mark it as an assumption.
+Do not invent major requirements that are not supported by the source files.
+
+## Goal
+
+Create a persistent context system that helps AI coding agents:
+- understand the product quickly,
+- stay aligned with architecture and constraints,
+- implement work in small vertical slices,
+- follow code and delivery rules,
+- preserve progress across sessions.
+
+## Required Output
+
+Generate exactly these 6 markdown files:
+
+1. `01-product-overview.md`
+2. `02-architecture.md`
+3. `03-ui-context.md`
+4. `04-code-standards.md`
+5. `05-ai-workflow-rules.md`
+6. `06-progress-tracker.md`
+
+Do not generate any other files.
+
+## General Rules
+
+- Treat `artifacts.md` and `system-architecture.md` as the single source of truth.
+- The 6 files are operational context files, not replacement specs.
+- Keep wording concise, explicit, and implementation-oriented.
+- Write in markdown.
+- Avoid generic filler.
+- Prefer bullets, tables, checklists, and short sections.
+- If information is missing, add it under an `Assumptions` subsection.
+- If a decision is unresolved, add it under an `Open Questions` subsection.
+- Keep the files agent-friendly: scannable, concrete, and stable across sessions.
+
+## File Instructions
+
+### 1) `01-product-overview.md`
+Purpose: give any coding agent a fast understanding of the product.
+
+Include:
+- Product name
+- Problem statement
+- Primary users
+- Primary business outcome
+- In-scope functionality
+- Out-of-scope functionality
+- Core user journeys
+- Roles and permissions summary
+- Key domain terms/glossary
+- Critical product constraints
+- Success criteria
+- Assumptions
+- Open Questions
+
+Primary source:
+- Prefer `artifacts.md` for product intent, roles, flows, user stories, and acceptance criteria.
+
+### 2) `02-architecture.md`
+Purpose: give any coding agent the technical mental model of the system.
+
+Include:
+- Architecture summary
+- Major components/containers
+- Responsibilities of each major service
+- Core runtime flows
+- Data architecture summary
+- RAG architecture summary
+- Security and RBAC summary
+- Caching strategy
+- Background jobs strategy
+- Observability summary
+- Deployment summary
+- Non-functional requirements
+- Technical invariants that must never be violated
+- Assumptions
+- Open Questions
+
+Primary source:
+- Prefer `system-architecture.md`.
+
+### 3) `03-ui-context.md`
+Purpose: guide frontend/UI implementation consistently.
+
+Include:
+- Product surfaces/pages/screens inferred from the artifacts
+- User-facing workflows
+- Form behavior expectations
+- Error state expectations
+- Empty/loading/success state expectations
+- Access-control-sensitive UI behavior
+- Citation display requirements
+- Streaming response UI behavior if applicable
+- Dashboard/administration UI needs if applicable
+- Tone and clarity rules for UX writing
+- Accessibility requirements
+- Assumptions
+- Open Questions
+
+Design tokens and palette:
+- [If you have a color palette, paste it here, and identify what the primary color, secondary, accent, surface, text, background color, etc. are.]
+- [If you have dark mode, include your dark mode colors here. If unsure what to put, you can generate one using https://paletacolorpro.com/en/dark-mode-converter]
+- [If you have a specific UI library to use, include it here, e.g. shadcn/ui, Radix UI, or just simple Tailwind]
+
+Rules:
+- Do not invent a visual design system unless the source docs define one.
+- Focus on behavioral UI context, not made-up styling.
+
+Primary source:
+- Derive from `artifacts.md` first, then use `system-architecture.md` for technical UI implications.
+
+### 4) `04-code-standards.md`
+Purpose: establish coding rules that implementation agents must follow.
+
+Include:
+- Tech stack summary
+- Architecture-aligned folder/module guidance
+- Naming conventions
+- API contract conventions
+- State management guidance
+- Error handling expectations
+- Testing expectations
+- Logging expectations
+- Security expectations
+- Performance expectations
+- Rules for keeping modules cohesive
+- Rules to avoid shallow abstractions
+- Definition of done for a code change
+- Assumptions
+- Open Questions
+
+Rules:
+- Base standards on the architecture and stack in the source docs.
+- Do not add tools or frameworks unless implied by the source docs.
+- Keep standards practical and enforceable.
+
+### 5) `05-ai-workflow-rules.md`
+Purpose: define how AI coding agents should behave while working on the project.
+
+Include:
+- Session startup checklist
+- Files to read first
+- Source-of-truth rule
+- How to handle ambiguity
+- Rule for asking clarifying questions
+- Rule for making minimal assumptions
+- Rule for working only on approved scope
+- Rule for using vertical slices
+- Rule for preserving architecture boundaries
+- Rule for updating progress after each task
+- Rule for documenting decisions that affect future tasks
+- Rule for not editing unrelated areas
+- Rule for tests before/with implementation
+- Rule for stopping conditions and escalation
+- Handoff checklist for the next session
+
+Important:
+- Align this file with a Matt Pocock-style workflow:
+  - small vertical slices,
+  - end-to-end implementation units,
+  - fresh sessions,
+  - explicit handoff,
+  - avoid giant multi-feature tasks.
+
+### 6) `06-progress-tracker.md`
+Purpose: keep a persistent record of what is done, in progress, blocked, and next.
+
+Include:
+- Current project status summary
+- Completed decisions
+- Active epics
+- Next recommended vertical slices
+- Blockers
+- Risks
+- Tech debt notes
+- Deferred items
+- Questions needing human input
+- Change log template for future sessions
+
+Rules:
+- If no implementation has started yet, initialize this file with a “Planning Complete / Build Not Started” status.
+- Recommend next slices based on `artifacts.md` and `system-architecture.md`.
+- Make slices small, end-to-end, and agent-executable.
+
+## Additional Behavior Rules
+
+- When summarizing user stories or flows, preserve the original intent.
+- When converting large scopes into next slices, prefer thin end-to-end slices over horizontal layer-based tasks.
+- Highlight constraints that are especially important for AI implementation, such as abstention logic, RBAC boundaries, required citations, async ingestion, and observability.
+- If there is a conflict between the two source files, list it explicitly instead of guessing.
+
+## Final Output Format
+
+Return the 6 files in separate markdown sections using this exact wrapper format:
+
+```md
+--- FILE: 01-product-overview.md ---
+[content]
+
+--- FILE: 02-architecture.md ---
+[content]
+
+--- FILE: 03-ui-context.md ---
+[content]
+
+--- FILE: 04-code-standards.md ---
+[content]
+
+--- FILE: 05-ai-workflow-rules.md ---
+[content]
+
+--- FILE: 06-progress-tracker.md ---
+[content]
+```
+
+Do not include any explanation before or after the files.

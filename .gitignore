@@ -1,0 +1,30 @@
+# Environments
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDEs
+.vscode/
+.vs/
+.idea/
+
+# .NET / C#
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+build/
+npm-debug.log
+yarn-error.log
+
+# Mac
+.DS_Store

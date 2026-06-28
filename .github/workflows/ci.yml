@@ -1,0 +1,25 @@
+name: CI
+on: [pull_request]
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '8.0.x' }
+      - run: dotnet restore src/backend/LaborPolicy.sln
+      - run: dotnet build src/backend/LaborPolicy.sln --no-restore
+      - run: dotnet test src/backend/LaborPolicy.sln --no-build
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm ci
+        working-directory: src/web
+      - run: npm run lint
+        working-directory: src/web
+      - run: npm run build
+        working-directory: src/web

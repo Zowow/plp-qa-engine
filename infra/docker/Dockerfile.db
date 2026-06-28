@@ -1,0 +1,7 @@
+FROM pgvector/pgvector:pg16
+
+# Copy initialization scripts
+COPY infra/scripts/init-db.sql /docker-entrypoint-initdb.d/init-db.sql
+
+# Note: The pgvector image already installs the extension, 
+# and the init-db.sql script will run when the container starts.

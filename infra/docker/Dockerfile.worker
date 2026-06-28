@@ -1,0 +1,21 @@
+# Build Stage
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+# Copy solution and project files
+COPY src/backend/LaborPolicy.sln ./
+COPY src/backend/LaborPolicy.Worker/LaborPolicy.Worker.csproj src/backend/LaborPolicy.Worker/
+
+# Restore dependencies
+RUN dotnet restore src/backend/LaborPolicy.Worker/LaborPolicy.Worker.csproj
+
+# Copy the rest of the code and build
+COPY src/backend/ .
+WORKDIR /src/src/backend/LaborPolicy.Worker
+RUN dotnet publish -c Release -o /app/publish
+
+# Runtime Stage
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+WORKDIR /app
+COPY --from=build /app/publish .
+ENTRYPOINT ["dotnet", "LaborPolicy.Worker.dll"]
