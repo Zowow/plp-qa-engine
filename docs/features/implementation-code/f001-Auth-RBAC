@@ -1,0 +1,218 @@
+# F-001 Slice 1: Implementation Plan
+
+Provide a brief description of the problem, any background context, and what the change accomplishes.
+This package addresses **Issue 1 & 2** from `f001-slice1-issues.md`:
+1. Configure JWT Bearer Authentication and JWKS Integration
+2. Implement Role-Based Access Control (RBAC) Policies
+
+It establishes the secure boundary for the API, verifying JWT signatures via an external JWKS, mapping claims, and enforcing role-based access policies (`HR Admin`, `Super Admin`, `Department Head`, `Employee`).
+
+## User Review Required
+
+> [!IMPORTANT]
+> - Do you approve this implementation plan? 
+> - Is there a specific external identity provider we will be using (Azure AD, Okta, etc.)? If so, we might need specific validation logic, but standard ASP.NET Core `JwtBearer` usually handles them all securely. For now, it will look at `Jwt:Authority` to resolve `/.well-known/openid-configuration` and automatically fetch the JWKS.
+
+## Proposed Changes
+
+### `LaborPolicy.Core` Constants
+We will define constants to avoid magic strings and standardize claim mapping across the application.
+
+#### [NEW] [Roles.cs](file:///c:/Users/rapq9/OneDrive/Documents/AI%20Projects/plp-qa-engine/src/backend/LaborPolicy.Core/Constants/Roles.cs)
+```csharp
+namespace LaborPolicy.Core.Constants;
+
+public static class Roles
+{
+    public const string SuperAdmin = "Super Admin";
+    public const string HRAdmin = "HR Admin";
+    public const string DepartmentHead = "Department Head";
+    public const string Employee = "Employee";
+}
+```
+
+#### [NEW] [CustomClaims.cs](file:///c:/Users/rapq9/OneDrive/Documents/AI%20Projects/plp-qa-engine/src/backend/LaborPolicy.Core/Constants/CustomClaims.cs)
+```csharp
+namespace LaborPolicy.Core.Constants;
+
+public static class CustomClaims
+{
+    public const string Role = "role";
+    public const string DocumentScopeIds = "documentScopeIds";
+    public const string UserId = "userId";
+}
+```
+
+---
+
+### `LaborPolicy.Api` Middleware & Endpoints
+We configure the API to require JWTs, validate them using the Identity Provider's public keys, and enforce RBAC.
+
+#### [MODIFY] [LaborPolicy.Api.csproj](file:///c:/Users/rapq9/OneDrive/Documents/AI%20Projects/plp-qa-engine/src/backend/LaborPolicy.Api/LaborPolicy.Api.csproj)
+```diff
+   <ItemGroup>
+     <PackageReference Include="Hangfire.AspNetCore" Version="1.8.23" />
+     <PackageReference Include="Hangfire.PostgreSql" Version="1.21.1" />
+     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
++    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.0" />
+   </ItemGroup>
+```
+
+#### [MODIFY] [appsettings.json](file:///c:/Users/rapq9/OneDrive/Documents/AI%20Projects/plp-qa-engine/src/backend/LaborPolicy.Api/appsettings.json)
+Add the `Jwt` configuration section (using example URLs for now).
+```json
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning"
+    }
+  },
+  "AllowedHosts": "*",
+  "Jwt": {
+    "Authority": "https://example.com/identity",
+    "Issuer": "https://example.com/identity",
+    "Audience": "laborpolicy-api"
+  }
+}
+```
+
+#### [MODIFY] [Program.cs](file:///c:/Users/rapq9/OneDrive/Documents/AI%20Projects/plp-qa-engine/src/backend/LaborPolicy.Api/Program.cs)
+Configure the `Authentication` and `Authorization` middleware.
+```csharp
+using LaborPolicy.Core.Constants;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Add services to the container.
+builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+// Configure Authentication
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.Authority = builder.Configuration["Jwt:Authority"];
+        options.Audience = builder.Configuration["Jwt:Audience"];
+        
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidateAudience = true,
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            RoleClaimType = CustomClaims.Role,
+            NameClaimType = CustomClaims.UserId
+        };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnAuthenticationFailed = context =>
+            {
+                // Graceful Degradation: If JWKS is unreachable & cache expired
+                if (context.Exception is SecurityTokenSignatureKeyNotFoundException || 
+                    context.Exception is InvalidOperationException)
+                {
+                    context.Response.StatusCode = 503;
+                    context.Response.ContentType = "application/json";
+                    return context.Response.WriteAsync("{\"error\": \"Authentication service temporarily unavailable\"}");
+                }
+                return Task.CompletedTask;
+            }
+        };
+    });
+
+// Configure Authorization Policies
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AllowAllAuthenticated", policy =>
+        policy.RequireAuthenticatedUser());
+
+    options.AddPolicy("RequireSuperAdmin", policy =>
+        policy.RequireClaim(CustomClaims.Role, Roles.SuperAdmin));
+
+    options.AddPolicy("RequireHRAdminOrSuperAdmin", policy =>
+        policy.RequireClaim(CustomClaims.Role, Roles.HRAdmin, Roles.SuperAdmin));
+
+    options.AddPolicy("RequireDepartmentHead", policy =>
+        policy.RequireClaim(CustomClaims.Role, Roles.DepartmentHead));
+});
+
+var app = builder.Build();
+
+// Configure the HTTP request pipeline.
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseHttpsRedirection();
+
+// IMPORTANT: Authentication must be registered before Authorization
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+
+// Health endpoint (unauthenticated)
+app.MapGet("/health", () => Results.Ok(new { status = "Healthy" }))
+   .AllowAnonymous();
+
+app.Run();
+```
+
+#### [NEW] [TestAuthController.cs](file:///c:/Users/rapq9/OneDrive/Documents/AI%20Projects/plp-qa-engine/src/backend/LaborPolicy.Api/Controllers/TestAuthController.cs)
+Create an endpoint to verify role requirements and test the middleware.
+```csharp
+using LaborPolicy.Core.Constants;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace LaborPolicy.Api.Controllers;
+
+[ApiController]
+[Route("api/test")]
+public class TestAuthController : ControllerBase
+{
+    [HttpGet("auth")]
+    [Authorize(Policy = "AllowAllAuthenticated")]
+    public IActionResult GetAuthenticatedInfo()
+    {
+        var userId = User.FindFirst(CustomClaims.UserId)?.Value 
+                     ?? User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        var role = User.FindFirst(CustomClaims.Role)?.Value;
+        var scopes = User.FindAll(CustomClaims.DocumentScopeIds).Select(c => c.Value);
+
+        return Ok(new
+        {
+            Message = "You are authenticated.",
+            UserId = userId,
+            Role = role,
+            DocumentScopeIds = scopes
+        });
+    }
+
+    [HttpGet("admin")]
+    [Authorize(Policy = "RequireHRAdminOrSuperAdmin")]
+    public IActionResult GetAdminOnlyData()
+    {
+        return Ok(new { Message = "You have HR Admin or Super Admin access." });
+    }
+}
+```
+
+## Verification Plan
+
+### Automated Tests
+- I will execute `dotnet build` on the backend solution to ensure syntax and structure are valid.
+- We can generate mock JWTs during development using `dotnet user-jwts` or by creating an internal mock token generator for local development.
+
+### Manual Verification
+- Deploying the app and querying `/health` should return `200 OK`.
+- Querying `/api/test/auth` without a token should return `401 Unauthorized`.

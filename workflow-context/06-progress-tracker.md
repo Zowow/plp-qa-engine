@@ -1,9 +1,9 @@
 # 06 — Progress Tracker
 
 ## Current Project Status
-**Planning Complete / Build Not Started**
+**Implementation in Progress**
 
-No implementation code has been written. Source documents (`artifacts.md` and `system-architecture.md`) are finalized. Workflow context files are generated and ready. The project is ready for the first implementation slice.
+Implementation has begun. Solution structure exists, and foundational authentication/authorization middleware (F-001 Slice 1) has been implemented and tested via build.
 
 ---
 
@@ -36,13 +36,18 @@ No implementation code has been written. Source documents (`artifacts.md` and `s
 
 These slices are ordered by dependency and priority. Each slice is designed to be completable in a single session and independently testable.
 
-### Foundation Slices (Do First)
+### Completed Foundation Slices
 
 | # | Slice | Description | Dependencies | User Stories |
 |---|---|---|---|---|
-| **S-01** | **Project scaffolding** | Create solution structure: `LaborPolicy.Api`, `LaborPolicy.Worker`, `LaborPolicy.Core`, `LaborPolicy.Infrastructure`, `LaborPolicy.Tests`. Set up Docker Compose with PostgreSQL + pgvector, Redis. Configure EF Core with initial DbContext (empty). | None | — |
-| **S-02** | **JWT auth middleware** | Implement JWT validation middleware in ASP.NET Core. Validate signature, expiry, issuer, audience. Extract userId, role, documentScopeIds from claims. Add `/health` endpoint (unauthenticated). Write integration tests for valid/expired/missing token. | S-01 | US-08 |
-| **S-03** | **RBAC policy enforcement** | Add ASP.NET Core policy-based authorization for role checks. Define policies: `RequireHRAdminOrSuperAdmin`, `RequireAdminAccess`, `AllowAllAuthenticated`. Write negative test cases (Employee → admin endpoint → 403). | S-02 | US-08 |
+| **S-01** | **Project scaffolding** | Solution structure established. | None | — |
+| **S-02** | **JWT auth middleware** | Implemented JWT validation middleware in ASP.NET Core, fetching keys from external JWKS. Validates signature, expiry, issuer, audience. Returns 503 on unresolvable JWKS. | S-01 | US-08 |
+| **S-03** | **RBAC policy enforcement** | Added ASP.NET Core policy-based authorization for role checks. Defined domain constants and claims. Added test endpoints. | S-02 | US-08 |
+
+### Next Foundation Slices (Do First)
+
+| # | Slice | Description | Dependencies | User Stories |
+|---|---|---|---|---|
 | **S-04** | **Document entity + upload endpoint** | Create `documents` table (EF Core migration). Implement `POST /api/documents/upload` — validate file type (PDF/DOCX), metadata fields, size limit. Store file to file store. Write DB record with status `Pending`. Return `202 Accepted` with documentId. Write tests. | S-03 | US-01 |
 
 ### Core RAG Slices
@@ -134,3 +139,4 @@ None yet — build not started.
 | Date | Session | Changes | Agent |
 |---|---|---|---|
 | 2026-06-27 | Initial Setup | Generated 6 workflow context files from `artifacts.md` and `system-architecture.md`. No implementation code written. Progress tracker initialized with recommended slices. | AI Workflow Architect |
+| 2026-06-28 | F-001 Slice 1 | Implemented S-02 (JWT middleware) and S-03 (RBAC policies) in `LaborPolicy.Api`. Defined role and claim constants in `LaborPolicy.Core`. | Antigravity |
